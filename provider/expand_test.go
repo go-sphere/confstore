@@ -2,6 +2,8 @@ package provider
 
 import (
 	"context"
+	"os"
+	"strings"
 	"testing"
 )
 
@@ -11,25 +13,48 @@ func (f fixedProvider) Read(ctx context.Context) ([]byte, error) { return f.b, n
 
 func TestExpandEnv(t *testing.T) {
 	t.Setenv("FOO", "BAR")
-	raw := []byte("value=${FOO}")
-	p := NewExpandEnv(fixedProvider{b: raw})
-	got, err := p.Read(context.Background())
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if string(got) != "value=BAR" {
-		t.Fatalf("got %q, want %q", string(got), "value=BAR")
+	t.Setenv("EMPTY", "")
+	t.Setenv("NESTED", "${FOO}")
+	for _, tc := range []struct{ name, in, want string }{
+		{"placeholder", "value=${FOO}", "value=BAR"},
+		{"repeated", "${FOO}${FOO}", "BARBAR"},
+		{"set but empty", "value=${EMPTY}", "value="},
+		{"value is not expanded again", "${NESTED}", "${FOO}"},
+		{"no placeholder", "no-vars", "no-vars"},
+		{"bare name", "pa$FOO", "pa$FOO"},
+		{"bcrypt hash", "$2a$10$N9qo8uLOickgx2", "$2a$10$N9qo8uLOickgx2"},
+		{"double dollar", "a$$b", "a$$b"},
+		{"default syntax", "${FOO:-x}", "${FOO:-x}"},
+		{"unclosed", "{\"a\":\"${FOO\"}", "{\"a\":\"${FOO\"}"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := NewExpandEnv(fixedProvider{b: []byte(tc.in)}).Read(t.Context())
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if string(got) != tc.want {
+				t.Fatalf("got %q, want %q", got, tc.want)
+			}
+		})
 	}
 }
 
-func TestExpandEnv_NoDollarFastPath(t *testing.T) {
-	raw := []byte("no-vars")
-	p := NewExpandEnv(fixedProvider{b: raw})
-	got, err := p.Read(context.Background())
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
+// TestExpandEnvUnsetVariable pins that a forgotten variable stops the load
+// instead of becoming an empty value, and that the error names each one once
+// without quoting the configuration.
+func TestExpandEnvUnsetVariable(t *testing.T) {
+	for _, name := range []string{"CONFSTORE_UNSET_A", "CONFSTORE_UNSET_B"} {
+		t.Setenv(name, "") // restores the original value after the test
+		if err := os.Unsetenv(name); err != nil {
+			t.Fatal(err)
+		}
 	}
-	if string(got) != "no-vars" {
-		t.Fatalf("got %q, want %q", string(got), "no-vars")
+	raw := "${CONFSTORE_UNSET_A} ${CONFSTORE_UNSET_B} ${CONFSTORE_UNSET_A} secret"
+	got, err := NewExpandEnv(fixedProvider{b: []byte(raw)}).Read(t.Context())
+	if err == nil {
+		t.Fatalf("got %q, want an error", got)
+	}
+	if msg := err.Error(); !strings.HasSuffix(msg, "CONFSTORE_UNSET_A, CONFSTORE_UNSET_B") || strings.Contains(msg, "secret") {
+		t.Fatalf("error = %q, want both names once and no configuration text", msg)
 	}
 }

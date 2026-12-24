@@ -105,6 +105,10 @@ import (
 wrapped := provider.NewExpandEnv(file.New("./config.json"))
 ```
 
+Only `${NAME}` is replaced. Reading fails if a referenced variable is not set (an
+empty value is fine), and any other `$` is kept as is, so passwords and hashes
+need no escaping. `$NAME` and `${NAME:-default}` are not supported.
+
 ## Codecs
 
 - `codec.JsonCodec()` — JSON via `encoding/json`

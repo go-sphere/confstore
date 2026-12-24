@@ -6,7 +6,7 @@
 // provider/reader. This package adds:
 //
 //   - [ReaderFunc] to turn a function into a Provider.
-//   - [NewExpandEnv] to expand $VAR and ${VAR} placeholders in the content.
+//   - [NewExpandEnv] to expand ${VAR} placeholders in the content.
 //   - [Selector], [NewSelect], [If], and [IfE] to pick one provider at run
 //     time from ordered cases, for example a remote URL versus a local path.
 //

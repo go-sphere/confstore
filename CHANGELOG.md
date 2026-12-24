@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### Breaking changes
+
+- `provider.NewExpandEnv` replaces only `${NAME}` and fails when the variable is
+  not set. The signature is unchanged, so the compiler does not point this out:
+
+  | Configuration | Before | After |
+  |---|---|---|
+  | `${NAME}`, not set | empty string | `Read` returns an error naming the variable |
+  | `${NAME}`, set to an empty value | empty string | empty string |
+  | `$NAME` | expanded | kept as is; write `${NAME}` |
+  | `$2a$10$...`, `pa$word`, `$$` | mangled | kept as is |
+
+  `file.WithExpandEnv`, which expands the file path, is unchanged.
+
 ## v0.0.6 (2026-11-19)
 
 ### Fixes

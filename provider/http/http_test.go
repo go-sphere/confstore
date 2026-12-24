@@ -8,6 +8,7 @@ import (
 	"math"
 	nethttp "net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -256,3 +257,53 @@ func TestHTTPMaxBodySizeMaxInt64(t *testing.T) {
 		t.Fatalf("got %q, want %q", string(got), "hello")
 	}
 }
+
+// TestHTTPErrorsHideCredentials pins that errors, which usually end up in a
+// log, name the endpoint without the password or token its URL may carry.
+func TestHTTPErrorsHideCredentials(t *testing.T) {
+	srv := httptest.NewServer(nethttp.HandlerFunc(func(w nethttp.ResponseWriter, r *nethttp.Request) {
+		if r.URL.Path == "/redirect" {
+			nethttp.Redirect(w, r, "ftp://user:SECRET@files.example.com/app.json?token=SECRET", nethttp.StatusFound)
+			return
+		}
+		w.WriteHeader(nethttp.StatusForbidden)
+	}))
+	defer srv.Close()
+	host := strings.TrimPrefix(srv.URL, "http://")
+	refuse := &nethttp.Client{Transport: roundTripFunc(func(*nethttp.Request) (*nethttp.Response, error) {
+		return nil, io.ErrUnexpectedEOF
+	})}
+
+	tests := []struct {
+		name string
+		url  string
+		opts []Option
+		want string
+	}{
+		{name: "status", url: "http://user:SECRET@" + host + "/app.json?token=SECRET", want: "http://" + host + "/app.json"},
+		{name: "transport", url: "http://user:SECRET@" + host + "/app.json?token=SECRET", opts: []Option{WithClient(refuse)}, want: "http://" + host + "/app.json"},
+		{name: "redirect", url: srv.URL + "/redirect?token=SECRET", want: "files.example.com/app.json"},
+		{name: "invalid url", url: "http://user:SECRET/x@" + host, want: "invalid URL"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := New(tt.url, tt.opts...).Read(t.Context())
+			if err == nil {
+				t.Fatal("Read succeeded, want an error")
+			}
+			if msg := err.Error(); strings.Contains(msg, "SECRET") || !strings.Contains(msg, tt.want) {
+				t.Errorf("error = %q, want it to name %q without credentials", msg, tt.want)
+			}
+		})
+	}
+
+	// The transport error stays reachable.
+	_, err := New(srv.URL, WithClient(refuse)).Read(t.Context())
+	if _, ok := errors.AsType[*url.Error](err); !ok || !errors.Is(err, io.ErrUnexpectedEOF) {
+		t.Errorf("error = %v, want *url.Error wrapping io.ErrUnexpectedEOF", err)
+	}
+}
+
+type roundTripFunc func(*nethttp.Request) (*nethttp.Response, error)
+
+func (f roundTripFunc) RoundTrip(r *nethttp.Request) (*nethttp.Response, error) { return f(r) }

@@ -16,6 +16,12 @@
 
   `file.WithExpandEnv`, which expands the file path, is unchanged.
 
+### Fixes
+
+- Errors from `provider/http` name the URL without its user info, query and
+  fragment. A failed load used to put the password or token of the configured
+  URL into the error, and from there into the log.
+
 ## v0.0.6 (2026-11-19)
 
 ### Fixes

@@ -131,15 +131,21 @@ func New(url string, opts ...Option) *HTTP {
 // fails, or when the body exceeds the [WithMaxBodySize] limit (the error then
 // wraps [ErrBodyTooLarge]). Transport errors are wrapped with %w, so
 // errors.Is(err, context.DeadlineExceeded) works; the non-2xx status error is
-// not a sentinel and includes the status text.
+// not a sentinel and includes the status text. Errors name the URL without its
+// user info, query and fragment, which may carry credentials.
 func (h *HTTP) Read(ctx context.Context) ([]byte, error) {
 	// Use caller-provided context for per-request cancellation/deadlines.
 	// If WithTimeout was specified without a custom client, client.Timeout
 	// is set in newOptions.
 	req, err := http.NewRequestWithContext(ctx, h.opts.method, h.url, nil)
 	if err != nil {
-		return nil, fmt.Errorf("http provider: build request %s %s: %w", h.opts.method, h.url, err)
+		if _, ok := errors.AsType[*url.Error](err); ok {
+			// The cause quotes parts of the URL, which may hold the password.
+			return nil, errors.New("http provider: build request: invalid URL")
+		}
+		return nil, fmt.Errorf("http provider: build request %s: %w", h.opts.method, err)
 	}
+	endpoint := endpointOf(req.URL)
 	for k, vs := range h.opts.header {
 		for _, v := range vs {
 			req.Header.Add(k, v)
@@ -147,13 +153,21 @@ func (h *HTTP) Read(ctx context.Context) ([]byte, error) {
 	}
 	resp, err := h.opts.client.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("http provider: do request %s %s: %w", h.opts.method, h.url, err)
+		if ue, ok := errors.AsType[*url.Error](err); ok {
+			// After a redirect this is not the configured URL.
+			if u, parseErr := url.Parse(ue.URL); parseErr == nil {
+				ue.URL = endpointOf(u)
+			} else {
+				ue.URL = endpoint
+			}
+		}
+		return nil, fmt.Errorf("http provider: do request %s %s: %w", h.opts.method, endpoint, err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		// Bound connection-reuse drain so large or streaming error responses cannot hang Read.
 		_, _ = io.CopyN(io.Discard, resp.Body, 4096)
-		return nil, fmt.Errorf("http provider: %s %s unexpected status %s", h.opts.method, h.url, resp.Status)
+		return nil, fmt.Errorf("http provider: %s %s unexpected status %s", h.opts.method, endpoint, resp.Status)
 	}
 	var reader io.Reader = resp.Body
 	// Fast-fail when Content-Length is known to exceed the limit; close without draining.
@@ -166,12 +180,18 @@ func (h *HTTP) Read(ctx context.Context) ([]byte, error) {
 	}
 	data, err := io.ReadAll(reader)
 	if err != nil {
-		return nil, fmt.Errorf("http provider: read body %s %s: %w", h.opts.method, h.url, err)
+		return nil, fmt.Errorf("http provider: read body %s %s: %w", h.opts.method, endpoint, err)
 	}
 	if h.opts.maxBodySize > 0 && int64(len(data)) > h.opts.maxBodySize {
 		return nil, fmt.Errorf("%w: read %d exceeds limit %d", ErrBodyTooLarge, len(data), h.opts.maxBodySize)
 	}
 	return data, nil
+}
+
+// endpointOf formats u for error messages, without the parts that may carry
+// credentials.
+func endpointOf(u *url.URL) string {
+	return (&url.URL{Scheme: u.Scheme, Host: u.Host, Path: u.Path, RawPath: u.RawPath}).String()
 }
 
 // IsRemoteURL reports whether path parses as an absolute "http" or "https"

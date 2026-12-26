@@ -129,4 +129,4 @@ group := codec.NewCodecGroup(codec.JsonCodec() /*, yamlCodec, tomlCodec, ...*/)
 
 ## License
 
-**confstore** is released under the MIT license. See [LICENSE](LICENSE) for details.
+**confstore** is released under the MIT license. [See LICENSE](LICENSE) for details.

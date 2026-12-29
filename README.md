@@ -45,6 +45,36 @@ if err := confstore.Fill(p, codec.JsonCodec(), &cfg); err != nil { panic(err) }
 loaded, err := confstore.LoadWithContext[AppConf](ctx, p, codec.JsonCodec())
 ```
 
+## Read sections from one JSON snapshot
+
+Use `Open` when several components need different sections of the same JSON
+object. It reads the provider once. Each `Get` decodes a fresh value from the
+snapshot, so changes to one result do not affect other callers.
+
+```go
+// config.json contains {"app":{"mode":"prod"},"db":{"port":5432}}
+doc, err := confstore.Open(file.New("config.json"), codec.StrictJsonCodec())
+if err != nil { return err }
+
+app, err := confstore.Get[AppConf](doc, "app")
+if err != nil { return err }
+
+port, err := confstore.Get[int](doc, "db", "port")
+if err != nil { return err }
+fmt.Println(app.Mode, *port)
+```
+
+Pass one case-sensitive key per argument. `"db.port"` selects a literal key
+containing a dot. Read arrays into slices. A missing key matches
+`errors.Is(err, confstore.ErrPathNotFound)`. An explicit `null` is present
+and follows the JSON decoder's rules for the target type.
+
+With `codec.StrictJsonCodec()`, opening the document checks for duplicate
+keys anywhere in the input. Unknown struct fields are checked only within
+the section decoded by `Get`. Use `Load` with a root struct to check the whole
+schema. Use `OpenWithContext` to pass a deadline to the provider, and open a
+new document to refresh the snapshot.
+
 ## Providers
 
 - `provider/file` — load from filesystem or a custom `fs.FS`.

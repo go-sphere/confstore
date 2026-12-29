@@ -4,6 +4,8 @@
 
 ### Added
 
+- `confstore.Open` and `OpenWithContext` read a JSON object once. Use `Get[T]`
+  to decode a section by key path. Missing keys match `ErrPathNotFound`.
 - `codec.StrictJsonCodec()` rejects unknown struct fields, duplicate object keys
   and trailing input. `codec.JsonCodec()` keeps its existing behavior.
 - `provider.NewJSONMerge` combines JSON sources in order before typed decoding.

@@ -9,6 +9,9 @@
 // defaults. [LoadWithContext] and [FillWithContext] pass a context to the
 // provider for cancellation and deadlines.
 //
+// Use [Open] or [OpenWithContext] to read a JSON object once, then [Get]
+// to decode each section into its own type.
+//
 // # Usage
 //
 //	import (
@@ -39,6 +42,6 @@
 //   - Package codec supplies JsonCodec, StrictJsonCodec, StringCodec,
 //     NewCodec for custom formats, and NewCodecGroup to try several codecs in order.
 //
-// The functions in this package hold no state and do not wrap errors: a
-// provider or codec error is returned unchanged.
+// Load and Fill return provider and codec errors unchanged. Get wraps
+// decoding errors with the path to the selected section.
 package confstore

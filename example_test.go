@@ -53,3 +53,24 @@ func ExampleLoad_merge() {
 	fmt.Printf("%+v\n", *cfg)
 	// Output: {Addr:localhost:8080 Mode:prod}
 }
+
+func ExampleOpen() {
+	p := reader.NewBytes([]byte(`{"db":{"port":5432},"app":{"mode":"prod"}}`))
+	doc, err := confstore.Open(p, codec.StrictJsonCodec())
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	app, err := confstore.Get[AppConf](doc, "app")
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	port, err := confstore.Get[int](doc, "db", "port")
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	fmt.Println(app.Mode, *port)
+	// Output: prod 5432
+}

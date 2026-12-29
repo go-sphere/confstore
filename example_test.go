@@ -5,6 +5,7 @@ import (
 
 	"github.com/go-sphere/confstore"
 	"github.com/go-sphere/confstore/codec"
+	"github.com/go-sphere/confstore/provider"
 	"github.com/go-sphere/confstore/provider/reader"
 )
 
@@ -34,4 +35,21 @@ func ExampleFill() {
 	}
 	fmt.Printf("%+v\n", cfg)
 	// Output: {Addr:127.0.0.1:8080 Mode:prod}
+}
+
+func ExampleLoad_merge() {
+	base := reader.NewBytes([]byte(`{"addr":"localhost:${PORT}","mode":"${MODE}"}`))
+	prod := reader.NewBytes([]byte(`{"mode":"prod"}`))
+
+	// Only PORT needs a value because the override replaces MODE.
+	p := provider.NewExpand(provider.NewJSONMerge(base, prod), func(name string) (string, bool) {
+		return "8080", name == "PORT"
+	})
+	cfg, err := confstore.Load[AppConf](p, codec.StrictJsonCodec())
+	if err != nil {
+		fmt.Println("load:", err)
+		return
+	}
+	fmt.Printf("%+v\n", *cfg)
+	// Output: {Addr:localhost:8080 Mode:prod}
 }

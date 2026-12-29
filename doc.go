@@ -33,11 +33,11 @@
 //   - Package provider/file reads from disk or any io/fs.FS.
 //   - Package provider/http fetches from an HTTP(S) endpoint.
 //   - Package provider/reader adapts an io.Reader or a fixed byte slice.
-//   - Package provider wraps providers: NewExpandEnv expands environment
-//     variables in the content, and Selector/NewSelect choose a provider at
-//     runtime (for example local path versus remote URL).
-//   - Package codec supplies JsonCodec, StringCodec, NewCodec for custom
-//     formats, and NewCodecGroup to try several codecs in order.
+//   - Package provider combines sources with NewJSONMerge, expands variables
+//     with NewExpandEnv or NewExpand, and selects a source at run time with
+//     Selector or NewSelect.
+//   - Package codec supplies JsonCodec, StrictJsonCodec, StringCodec,
+//     NewCodec for custom formats, and NewCodecGroup to try several codecs in order.
 //
 // The functions in this package hold no state and do not wrap errors: a
 // provider or codec error is returned unchanged.

@@ -4,6 +4,7 @@
 // [Codec] combines [Encoder] and [Decoder]. Ready-made codecs:
 //
 //   - [JsonCodec] uses encoding/json.
+//   - [StrictJsonCodec] also rejects duplicate keys and unknown struct fields.
 //   - [StringCodec] copies bytes to and from a string without parsing.
 //   - [NewCodec] builds a Codec from any marshal/unmarshal function pair,
 //     for example yaml.Marshal and yaml.Unmarshal from a YAML library.

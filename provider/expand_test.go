@@ -58,3 +58,19 @@ func TestExpandEnvUnsetVariable(t *testing.T) {
 		t.Fatalf("error = %q, want both names once and no configuration text", msg)
 	}
 }
+
+func TestExpandCustomLookup(t *testing.T) {
+	t.Setenv("HOST", "environment")
+	values := map[string]string{"HOST": "local", "PORT": ""}
+	p := NewExpand(fixedProvider{b: []byte("${HOST}:${PORT}")}, func(key string) (string, bool) {
+		v, ok := values[key]
+		return v, ok
+	})
+	if data, err := p.Read(t.Context()); err != nil || string(data) != "local:" {
+		t.Fatalf("Read = %q, %v, want local:", data, err)
+	}
+	delete(values, "HOST")
+	if data, err := p.Read(t.Context()); data != nil || err == nil || !strings.Contains(err.Error(), "HOST") {
+		t.Fatalf("Read = %q, %v, want missing HOST", data, err)
+	}
+}

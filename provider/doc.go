@@ -6,7 +6,9 @@
 // provider/reader. This package adds:
 //
 //   - [ReaderFunc] to turn a function into a Provider.
-//   - [NewExpandEnv] to expand ${VAR} placeholders in the content.
+//   - [NewJSONMerge] to combine JSON sources in order, merging objects recursively.
+//   - [NewExpandEnv] and [NewExpand] to replace ${VAR} placeholders with
+//     environment variables or values from a custom lookup.
 //   - [Selector], [NewSelect], [If], and [IfE] to pick one provider at run
 //     time from ordered cases, for example a remote URL versus a local path.
 //

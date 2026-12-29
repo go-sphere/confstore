@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Added
+
+- `codec.StrictJsonCodec()` rejects unknown struct fields, duplicate object keys
+  and trailing input. `codec.JsonCodec()` keeps its existing behavior.
+- `provider.NewJSONMerge` combines JSON sources in order before typed decoding.
+  Objects merge recursively. Other values, including arrays and explicit nulls,
+  replace earlier values. Each source must have unique object keys.
+- `provider.NewExpand` accepts a custom `provider.LookupFunc` with the same
+  placeholder rules as `provider.NewExpandEnv`.
+
 ### Breaking changes
 
 - `provider.NewExpandEnv` replaces only `${NAME}` and fails when the variable is

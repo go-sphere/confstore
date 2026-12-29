@@ -14,8 +14,8 @@ var (
 	// apply. Selector skips such cases without recording their error. Custom
 	// case functions may return it (or wrap it) to mean "not mine".
 	ErrNotMatched = errors.New("provider not matched")
-	// ErrNilProvider indicates that a case matched but produced a nil
-	// Provider. Selector records it and continues with the next case.
+	// ErrNilProvider indicates a nil source in JSONMerge or a matched case
+	// that produced a nil Provider. Selector continues with the next case.
 	ErrNilProvider = errors.New("provider is nil")
 )
 

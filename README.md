@@ -91,7 +91,7 @@ new document to refresh the snapshot.
     - `http.WithHeader(key, value string)` / `http.WithHeaders(h http.Header)`
     - `http.WithMaxBodySize(n int64)` — limit response body size (bytes)
 
-- `provider/reader` — read from an `io.Reader` (`reader.NewReader(r)`) or a fixed immutable byte slice (`reader.NewBytes(b)`).
+- `provider/reader` — read from an `io.Reader` (`reader.NewReader(r)`), fixed bytes (`reader.NewBytes(b)`), or a Go value (`reader.NewStatic(value, encoder)`).
 
 - `provider.Select` / `provider.Selector` — select a provider dynamically from ordered cases (`provider.If`, `provider.IfE`), e.g. routing remote URLs (`http.IsRemoteURL`) vs local paths (`file.IsLocalPath`). `provider.ReaderFunc` adapts a plain function to `provider.Provider`.
 
@@ -148,6 +148,26 @@ merging, so only placeholders that survive the merge need values. Use quoted
 placeholders like `"${HOST}"` to keep the input valid JSON. For an unquoted
 number like `{"port":${PORT}}`, wrap that source with `NewExpandEnv` before
 merging.
+
+### Use Go defaults as the first source
+
+`reader.NewStatic` encodes a struct or map once and copies the bytes. You can
+reuse the provider across loads, even if the original value changes. Encoding
+errors are returned when you create the provider.
+
+```go
+cfg := AppConf{Addr: ":8080", Mode: "dev"}
+defaults, err := reader.NewStatic(cfg, codec.JsonCodec())
+if err != nil { return err }
+
+p := provider.NewJSONMerge(defaults, file.New("config.json"))
+app, err := confstore.Load[AppConf](p, codec.StrictJsonCodec())
+if err != nil { return err }
+fmt.Println(app.Addr, app.Mode)
+```
+
+With `{"mode":"prod"}` in the file, the result is `:8080 prod`. Use the
+same JSON field names in both sources. Merge keys are case-sensitive.
 
 ## Expand variables
 

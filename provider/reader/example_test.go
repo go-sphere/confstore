@@ -5,8 +5,33 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/go-sphere/confstore"
+	"github.com/go-sphere/confstore/codec"
+	"github.com/go-sphere/confstore/provider"
 	"github.com/go-sphere/confstore/provider/reader"
 )
+
+func ExampleNewStatic() {
+	type config struct {
+		Addr string `json:"addr"`
+		Mode string `json:"mode"`
+	}
+	cfg := config{Addr: ":8080", Mode: "dev"}
+	defaults, err := reader.NewStatic(cfg, codec.JsonCodec())
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	override := reader.NewBytes([]byte(`{"mode":"prod"}`))
+	p := provider.NewJSONMerge(defaults, override)
+	app, err := confstore.Load[config](p, codec.StrictJsonCodec())
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	fmt.Println(app.Addr, app.Mode)
+	// Output: :8080 prod
+}
 
 func ExampleNewReader() {
 	p := reader.NewReader(strings.NewReader("addr=:8080"))

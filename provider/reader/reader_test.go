@@ -6,6 +6,8 @@ import (
 	"errors"
 	"io"
 	"testing"
+
+	"github.com/go-sphere/confstore/codec"
 )
 
 type errorReader struct{}
@@ -74,5 +76,38 @@ func TestBytesProviderCloning(t *testing.T) {
 	}
 	if string(got2) != "original" {
 		t.Fatalf("got2 was mutated: %q, want %q", string(got2), "original")
+	}
+}
+
+func TestNewStaticSnapshotsEncoderOutput(t *testing.T) {
+	data := []byte("dev")
+	calls := 0
+	encode := codec.EncoderFunc(func(value any) ([]byte, error) {
+		calls++
+		return value.([]byte), nil
+	})
+	p, err := NewStatic(data, encode)
+	if err != nil {
+		t.Fatal(err)
+	}
+	copy(data, "new")
+	for range 2 {
+		got, err := p.Read(t.Context())
+		if err != nil || string(got) != "dev" {
+			t.Fatalf("Read = %q, %v, want dev", got, err)
+		}
+	}
+	if calls != 1 {
+		t.Fatalf("Marshal called %d times, want once", calls)
+	}
+}
+
+func TestNewStaticReturnsEncoderError(t *testing.T) {
+	want := errors.New("encode failed")
+	p, err := NewStatic("dev", codec.EncoderFunc(func(any) ([]byte, error) {
+		return nil, want
+	}))
+	if p != nil || err != want {
+		t.Fatalf("NewStatic = %v, %v, want nil and the original error", p, err)
 	}
 }

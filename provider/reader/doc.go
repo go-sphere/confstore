@@ -1,6 +1,6 @@
 // Package reader provides configuration [github.com/go-sphere/confstore/provider.Provider]
-// implementations backed by in-memory data: [NewReader] wraps an [io.Reader]
-// and [NewBytes] serves a fixed byte slice.
+// implementations backed by in-memory data. [NewReader] wraps an [io.Reader],
+// [NewBytes] serves a fixed byte slice, and [NewStatic] encodes a Go value once.
 //
 // These are useful for embedded defaults, standard input, and tests.
 //

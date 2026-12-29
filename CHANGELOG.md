@@ -4,6 +4,8 @@
 
 ### Added
 
+- `reader.NewStatic(value, encoder)` encodes a Go value once and returns a
+  reusable in-memory provider for defaults and other fixed configuration.
 - `confstore.Open` and `OpenWithContext` read a JSON object once. Use `Get[T]`
   to decode a section by key path. Missing keys match `ErrPathNotFound`.
 - `codec.StrictJsonCodec()` rejects unknown struct fields, duplicate object keys

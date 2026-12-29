@@ -35,7 +35,8 @@
 //
 //   - Package provider/file reads from disk or any io/fs.FS.
 //   - Package provider/http fetches from an HTTP(S) endpoint.
-//   - Package provider/reader adapts an io.Reader or a fixed byte slice.
+//   - Package provider/reader reads from an io.Reader, fixed bytes, or a Go
+//     value encoded once with NewStatic.
 //   - Package provider combines sources with NewJSONMerge, expands variables
 //     with NewExpandEnv or NewExpand, and selects a source at run time with
 //     Selector or NewSelect.

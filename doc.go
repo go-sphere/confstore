@@ -31,6 +31,30 @@
 //		return err
 //	}
 //
+// # Defaults and overrides
+//
+// Use [Fill] for one source and a struct with defaults. The codec determines
+// how existing fields are updated. For multiple JSON sources, combine them
+// with [github.com/go-sphere/confstore/provider.NewJSONMerge] before decoding.
+// Later objects merge recursively and later arrays replace earlier arrays.
+//
+// # Reading sections
+//
+// [Open] reads a JSON object once. Each [Get] returns a fresh result. Pass
+// separate keys to descend into objects. A dot inside a key stays literal.
+// For a file containing {"db":{"port":5432}}, read the port as follows.
+//
+//	p := file.New("database.json")
+//	doc, err := confstore.Open(p, codec.StrictJsonCodec())
+//	if err != nil {
+//		return err
+//	}
+//	port, err := confstore.Get[int](doc, "db", "port")
+//
+// With [github.com/go-sphere/confstore/codec.StrictJsonCodec], Open checks
+// duplicate keys throughout the document. Get checks unknown struct fields
+// in the selected section. Use Load with a root struct for a whole-file check.
+//
 // # Building blocks
 //
 //   - Package provider/file reads from disk or any io/fs.FS.

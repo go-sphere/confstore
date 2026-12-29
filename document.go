@@ -23,8 +23,9 @@ type Document struct {
 	decoder codec.Decoder
 }
 
-// Open is [OpenWithContext] with [context.Background]. It reads the source
-// once. Open it again to pick up changes.
+// Open reads a JSON object once using [context.Background]. Use
+// [codec.JsonCodec] or [codec.StrictJsonCodec]. Open the source again to
+// pick up changes. See [OpenWithContext] for validation and error behavior.
 //
 //	doc, err := confstore.Open(p, codec.StrictJsonCodec())
 func Open(p provider.Provider, c codec.Codec) (*Document, error) {
@@ -50,6 +51,9 @@ func OpenWithContext(ctx context.Context, p provider.Provider, c codec.Codec) (*
 // Get decodes a section into a fresh T owned by the caller. Each argument
 // names one case-sensitive object key. Dots are literal. Read an array as
 // a slice. A missing key returns an error matching [ErrPathNotFound].
+// A null leaf is present. For example, Get[*string] returns a non-nil
+// result pointing to a nil *string for JSON null. Traversing a scalar,
+// array or null to reach a child key fails without matching ErrPathNotFound.
 // Decode errors wrap the original error. On failure the result is nil.
 //
 //	port, err := confstore.Get[int](doc, "db", "port")

@@ -22,6 +22,10 @@ type JSONMerge struct {
 // merge recursively by case-sensitive key. In all other cases the later value
 // replaces the earlier one, including arrays and explicit nulls.
 // Numbers retain their original precision.
+//
+// Wrap the merge with [NewExpandEnv] to expand only the surviving
+// placeholders. If a source needs expansion to become valid JSON, wrap
+// that source before passing it to NewJSONMerge.
 func NewJSONMerge(sources ...Provider) *JSONMerge {
 	return &JSONMerge{sources: slices.Clone(sources)}
 }

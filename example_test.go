@@ -1,6 +1,7 @@
 package confstore_test
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/go-sphere/confstore"
@@ -73,4 +74,31 @@ func ExampleOpen() {
 	}
 	fmt.Println(app.Mode, *port)
 	// Output: prod 5432
+}
+
+func ExampleGet() {
+	p := reader.NewBytes([]byte(`{"db":{"replica":null,"host":"db.internal"}}`))
+	doc, err := confstore.Open(p, codec.StrictJsonCodec())
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	for _, key := range []string{"host", "replica", "backup"} {
+		value, err := confstore.Get[*string](doc, "db", key)
+		switch {
+		case errors.Is(err, confstore.ErrPathNotFound):
+			fmt.Println(key, "missing")
+		case err != nil:
+			fmt.Println(err)
+			return
+		case *value == nil:
+			fmt.Println(key, "null")
+		default:
+			fmt.Println(key, **value)
+		}
+	}
+	// Output:
+	// host db.internal
+	// replica null
+	// backup missing
 }

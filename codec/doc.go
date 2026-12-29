@@ -18,10 +18,15 @@
 //	var cfg struct {
 //		Addr string `json:"addr"`
 //	}
-//	c := codec.NewCodecGroup(codec.JsonCodec())
+//	c := codec.StrictJsonCodec()
 //	if err := c.Unmarshal([]byte(`{"addr":":8080"}`), &cfg); err != nil {
 //		return err
 //	}
 //
-// Codecs returned by this package hold no mutable state and may be shared.
+// Use [NewCodecGroup] when the format is unknown. Each decode attempt
+// starts from a zero value and success replaces the destination. A later
+// codec may accept data that a strict codec rejected.
+//
+// The built-in JSON and string codecs are safe to share. Custom codecs
+// and groups are safe to share if their functions and members are.
 package codec
